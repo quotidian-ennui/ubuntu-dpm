@@ -13,7 +13,7 @@ rvm:
 nvm:
   version: v0.41.0
 golang:
-  version: 1.27.4
+  version: 1.27.5
 sonar-scanner:
   version: 8.5.0.16571
 python:
