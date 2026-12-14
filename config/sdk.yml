@@ -5,7 +5,7 @@ opentofu:
   version: 1.13.11
 sdkman:
   java: 25.0.5.1.2-amzn
-  gradle: 9.9.3
+  gradle: 9.9.4
   maven: 3.10.2
   jbang: 0.145.0
 rvm:
