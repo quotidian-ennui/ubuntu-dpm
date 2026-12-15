@@ -1,0 +1,71 @@
+name: test-rvm
+run-name: test ruby install
+on:
+  workflow_dispatch: null
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "config/sdk.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "config/sdk.yml"
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+  pull-requests: write
+env:
+  JUST_VERSION: 1.59.0
+
+jobs:
+  test_rvm_install:
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    name: install-rvm
+    outputs:
+      result: ${{ steps.install.outcome || 'failure' }}
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Check ruby version change
+        id: ruby_version
+        run: |
+          get_version() {
+            git show "$1:config/sdk.yml" | awk '
+              /^rvm:[[:space:]]*$/ { in_rvm = 1; next }
+              /^[^[:space:]#][^:]*:/ { in_rvm = 0 }
+              in_rvm && /^[[:space:]]+ruby:/ {
+                sub(/^[[:space:]]+ruby:[[:space:]]*/, "")
+                print
+                exit
+              }
+            '
+          }
+
+          if [[ "$(get_version HEAD^)" != "$(get_version HEAD)" ]]; then
+            echo "changed=true" | tee -a "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" | tee -a "$GITHUB_OUTPUT"
+          fi
+      - name: Install Just
+        if: steps.ruby_version.outputs.changed == 'true'
+        uses: jaxxstorm/action-install-gh-release@b82b2052fdf822192f2119b7e289a6f63e668bc8 # v4.0.0
+        with:
+          repo: casey/just
+          tag: ${{ env.JUST_VERSION }}
+      - name: Test Install
+        if: steps.ruby_version.outputs.changed == 'true'
+        id: install
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          just sdk rvm
+
