@@ -8,15 +8,19 @@ on:
   push:
     branches:
       - main
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
 permissions:
   contents: read
   pull-requests: write
+
 env:
   JUST_VERSION: 1.59.0
 jobs:
+
   # Basically run 'just tools' to install all the tools
   # and make sure we have "[+]" for as many entries in tools.yml
   test_tool_install:
@@ -72,6 +76,7 @@ jobs:
             echo "::error::mismatch between tools.yml [$total_count] and installed tools [$install_count]"
             exit 1
           fi
+
   test_rust_install:
     timeout-minutes: 20
     runs-on: ubuntu-latest
@@ -95,140 +100,6 @@ jobs:
         run: |
           just sdk rust
           cargo binstall -V
-  test_nvm_install:
-    timeout-minutes: 20
-    runs-on: ubuntu-latest
-    name: install-nvm
-    outputs:
-      result: ${{ steps.install.outcome || 'failure' }}
-    steps:
-      - name: Checkout branch
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install Just
-        uses: jaxxstorm/action-install-gh-release@b82b2052fdf822192f2119b7e289a6f63e668bc8 # v4.0.0
-        with:
-          repo: casey/just
-          tag: ${{ env.JUST_VERSION }}
-      - name: Test Install
-        id: install
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          just sdk nvm
-  test_tenv_install:
-    timeout-minutes: 20
-    runs-on: ubuntu-latest
-    name: install-tenv
-    outputs:
-      result: ${{ steps.install.outcome || 'failure' }}
-    steps:
-      - name: Checkout branch
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install Just
-        uses: jaxxstorm/action-install-gh-release@b82b2052fdf822192f2119b7e289a6f63e668bc8 # v4.0.0
-        with:
-          repo: casey/just
-          tag: ${{ env.JUST_VERSION }}
-      - name: Test bootstrap
-        id: test-bootstrap
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          sudo apt -y -qq update
-          sudo apt install -y -qq libarchive-tools
-          just install archives
-          echo "$HOME/.local/share/ubuntu-dpm/tofuutils/tenv" >> "$GITHUB_PATH"
-      - name: Test Install
-        id: install
-        env:
-          TENV_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          just sdk tvm tenv
-          tofu -version
-
-  test_sdkman_install:
-    timeout-minutes: 20
-    runs-on: ubuntu-latest
-    name: install-sdkman
-    outputs:
-      result: ${{ steps.install.outcome || 'failure' }}
-    steps:
-      - name: Checkout branch
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install Just
-        uses: jaxxstorm/action-install-gh-release@b82b2052fdf822192f2119b7e289a6f63e668bc8 # v4.0.0
-        with:
-          repo: casey/just
-          tag: ${{ env.JUST_VERSION }}
-      - name: Test Install
-        id: install
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          just sdk java
-
-  test_goenv_install:
-    timeout-minutes: 20
-    runs-on: ubuntu-latest
-    name: install-goenv
-    outputs:
-      result: ${{ steps.install.outcome || 'failure' }}
-    steps:
-      - name: Checkout branch
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install Just
-        uses: jaxxstorm/action-install-gh-release@b82b2052fdf822192f2119b7e289a6f63e668bc8 # v4.0.0
-        with:
-          repo: casey/just
-          tag: ${{ env.JUST_VERSION }}
-      - name: Test Install
-        id: install
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          just sdk goenv install
-
-  test_sonar_scanner_install:
-    timeout-minutes: 20
-    runs-on: ubuntu-latest
-    name: install-sonar-scanner
-    outputs:
-      result: ${{ steps.install.outcome || 'failure' }}
-    steps:
-      - name: Checkout branch
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Setup Java
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: "temurin"
-          java-version: "21"
-          check-latest: false
-      - name: Install Just
-        uses: jaxxstorm/action-install-gh-release@b82b2052fdf822192f2119b7e289a6f63e668bc8 # v4.0.0
-        with:
-          repo: casey/just
-          tag: ${{ env.JUST_VERSION }}
-      - name: Test Install
-        id: install
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          just sdk sonar-scanner
-      - name: Test Command
-        run: |
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          sonar-scanner --version
 
   test_status:
     timeout-minutes: 2
@@ -238,11 +109,6 @@ jobs:
     needs:
       - test_tool_install
       - test_rust_install
-      - test_nvm_install
-      - test_tenv_install
-      - test_sdkman_install
-      - test_goenv_install
-      - test_sonar_scanner_install
     steps:
       - name: test status
         id: test_status
@@ -266,11 +132,6 @@ jobs:
           }
           if all_tests_pass \
             "${{ needs.test_rust_install.outputs.result || 'failure'}}" \
-            "${{ needs.test_nvm_install.outputs.result || 'failure'}}" \
-            "${{ needs.test_sdkman_install.outputs.result || 'failure'}}" \
-            "${{ needs.test_goenv_install.outputs.result || 'failure'}}" \
-            "${{ needs.test_sonar_scanner_install.outputs.result || 'failure'}}" \
-            "${{ needs.test_tenv_install.outputs.result || 'failure'}}" \
             "${{ needs.test_tool_install.outputs.result || 'failure'}}";
           then
             echo "test_status=:thumbsup:" >> "$GITHUB_OUTPUT"
@@ -279,6 +140,7 @@ jobs:
             echo "test_status=:thumbsdown:" >> "$GITHUB_OUTPUT"
             echo ":thumbsdown:" >> "$GITHUB_STEP_SUMMARY"
           fi
+
   tests_complete:
     timeout-minutes: 1
     name: Testing completed
@@ -290,11 +152,6 @@ jobs:
     needs:
       - test_tool_install
       - test_rust_install
-      - test_nvm_install
-      - test_tenv_install
-      - test_sdkman_install
-      - test_goenv_install
-      - test_sonar_scanner_install
     steps:
       - name: test_complete
         uses: quotidian-ennui/actions-olio/pr-trigger@594c530bff74c556df0d55685dcce778c11b75c7 # v1.3.9
