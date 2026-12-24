@@ -18,7 +18,7 @@ permissions:
   pull-requests: write
 
 env:
-  JUST_VERSION: 1.59.0
+  JUST_VERSION: 1.60.0
 jobs:
 
   # Basically run 'just tools' to install all the tools
