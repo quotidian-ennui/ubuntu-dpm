@@ -38,7 +38,7 @@ parquet-cli-wrapper:
 tenv:
   repo: tofuutils/tenv
   version:
-    github_tag: v4.16.9
+    github_tag: v4.17.0
     strip_prefix: v
   artifact: "tenv_{tag}_Linux_x86_64.tar.gz"
   extract: ""
