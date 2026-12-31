@@ -154,6 +154,6 @@ jobs:
       - test_rust_install
     steps:
       - name: test_complete
-        uses: quotidian-ennui/actions-olio/pr-trigger@594c530bff74c556df0d55685dcce778c11b75c7 # v1.3.9
+        uses: quotidian-ennui/actions-olio/pr-trigger@d70bff7ef91b833feb8d2d760fb39bf4629e6d12 # v1.3.10
         with:
           event_type: test-complete-trigger
